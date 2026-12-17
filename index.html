@@ -1,0 +1,153 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#176b50">
+  <title>Simply Gujarati Orders</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      background: #f5f7f5;
+      color: #202820;
+      font-family: Arial, sans-serif;
+    }
+    main {
+      max-width: 480px;
+      margin: auto;
+      background: white;
+      padding: 24px;
+      border-radius: 16px;
+      box-shadow: 0 3px 18px #00000010;
+    }
+    h2 { margin: 0 0 5px; color: #176b50; }
+    .sub { color: #777; font-size: 13px; margin-bottom: 24px; }
+    label { display: block; font-weight: 600; margin: 15px 0 6px; }
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #d8ded9;
+      border-radius: 8px;
+      font: inherit;
+      font-size: 15px;
+    }
+    textarea { min-height: 105px; resize: vertical; }
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 18px;
+      border: 0;
+      border-radius: 9px;
+      background: #176b50;
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button.secondary { background: #e9efeb; color: #176b50; }
+    .hidden { display: none; }
+    .note { color: #777; font-size: 12px; margin-top: 8px; }
+    #message { margin-top: 15px; font-size: 14px; }
+  </style>
+</head>
+<body>
+<main>
+  <h2>Simply Gujarati</h2>
+  <div class="sub">Advance Order Collector</div>
+
+  <label>WhatsApp order message</label>
+  <textarea id="raw" placeholder="Share or paste the complete order message here..."></textarea>
+  <div class="note">Expected order: Date, Name, Number, comma-separated items, Dispatch time.</div>
+
+  <button onclick="parseOrder()">Preview Order</button>
+
+  <section id="preview" class="hidden">
+    <h3>Confirm order details</h3>
+
+    <label>Date</label>
+    <input id="date">
+
+    <label>Name</label>
+    <input id="name">
+
+    <label>Number</label>
+    <input id="number" inputmode="numeric">
+
+    <label>Items</label>
+    <textarea id="items"></textarea>
+    <div class="note">Each item will occupy a separate line in the same spreadsheet cell.</div>
+
+    <label>Dispatch Time</label>
+    <input id="dispatch">
+
+    <button onclick="saveOrder()" disabled>Confirm & Save</button>
+    <div class="note">Saving will be enabled after backend connection.</div>
+  </section>
+
+  <div id="message"></div>
+</main>
+
+<script>
+function parseOrder() {
+  const raw = document.getElementById('raw').value.trim();
+  const lines = raw.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+
+  if (lines.length < 5) {
+    showMessage('Please provide all five fields.');
+    return;
+  }
+
+  const date = lines[0];
+  const name = lines[1];
+  const number = lines[2];
+  const dispatch = lines[lines.length - 1];
+
+  const itemText = lines.slice(3, -1).join(' ');
+  const items = itemText
+    .split(',')
+    .map(item => item.trim())
+    .filter(Boolean)
+    .join('\n');
+
+  if (!/^\d{10}$/.test(number)) {
+    showMessage('Please check the phone number. It should contain 10 digits.');
+    return;
+  }
+
+  if (!items) {
+    showMessage('No order items detected.');
+    return;
+  }
+
+  document.getElementById('date').value = date;
+  document.getElementById('name').value = name;
+  document.getElementById('number').value = number;
+  document.getElementById('items').value = items;
+  document.getElementById('dispatch').value = dispatch;
+
+  document.getElementById('preview').classList.remove('hidden');
+  showMessage('Please verify all five fields.');
+}
+
+function showMessage(text) {
+  document.getElementById('message').textContent = text;
+}
+
+function saveOrder() {
+  showMessage('Backend connection is being configured.');
+}
+
+// Receive shared WhatsApp text through Android's share menu.
+const params = new URLSearchParams(location.search);
+const sharedText = params.get('text') || '';
+if (sharedText) {
+  document.getElementById('raw').value = sharedText;
+  parseOrder();
+}
+</script>
+</body>
+</html>
