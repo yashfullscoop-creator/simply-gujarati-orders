@@ -48,6 +48,7 @@
       font-weight: bold;
       cursor: pointer;
     }
+    button:disabled { opacity: 0.65; }
     .hidden { display: none; }
     .note { color: #777; font-size: 12px; margin-top: 8px; }
     #message { margin-top: 15px; font-size: 14px; }
@@ -85,7 +86,7 @@
 
     <form id="saveForm" method="POST"
       action="https://script.google.com/macros/s/AKfycbwRgwxolrQ_C0RIxUzvFRvIrkxv6O2rsVpMKt3CZfuX6mfXy94R4AZrJH3Ei4ytLB-BMg/exec"
-      target="_self">
+      target="saveFrame">
 
       <input type="hidden" name="app" value="preview">
       <input type="hidden" name="date" id="postDate">
@@ -94,7 +95,7 @@
       <input type="hidden" name="items" id="postItems">
       <input type="hidden" name="dispatchTime" id="postDispatch">
 
-      <button type="submit" onclick="return prepareSubmission()">
+      <button id="saveButton" type="submit">
         Confirm &amp; Continue to Save
       </button>
     </form>
@@ -103,7 +104,16 @@
   <div id="message"></div>
 </main>
 
+<iframe
+  name="saveFrame"
+  id="saveFrame"
+  title="Order saving"
+  style="display:none">
+</iframe>
+
 <script>
+let savingOrder = false;
+
 function parseOrder() {
   const raw = document.getElementById('raw').value.trim();
   const lines = raw.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
@@ -169,8 +179,39 @@ function prepareSubmission() {
   document.getElementById('postItems').value = fields.items;
   document.getElementById('postDispatch').value = fields.dispatch;
 
+  savingOrder = true;
+
+  const button = document.getElementById('saveButton');
+  button.disabled = true;
+  button.textContent = 'Saving order...';
+
+  showMessage('Saving your order. Please wait.');
+
   return true;
 }
+
+document.getElementById('saveFrame').addEventListener('load', function() {
+  if (!savingOrder) return;
+
+  savingOrder = false;
+
+  document.getElementById('saveForm').reset();
+  document.getElementById('raw').value = '';
+
+  ['date', 'name', 'number', 'items', 'dispatch'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+
+  document.getElementById('preview').classList.add('hidden');
+
+  const button = document.getElementById('saveButton');
+  button.disabled = false;
+  button.textContent = 'Confirm & Continue to Save';
+
+  showMessage('Order saved successfully! Ready for the next order.');
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
 
 function showMessage(text) {
   document.getElementById('message').textContent = text;
