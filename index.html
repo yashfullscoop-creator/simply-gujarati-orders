@@ -7,8 +7,10 @@
   <meta name="theme-color" content="#176b50">
   <title>Simply Gujarati Orders</title>
   <link rel="manifest" href="manifest.json">
+
   <style>
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
       padding: 24px 16px;
@@ -16,6 +18,7 @@
       color: #202820;
       font-family: Arial, sans-serif;
     }
+
     main {
       max-width: 480px;
       margin: auto;
@@ -24,9 +27,16 @@
       border-radius: 16px;
       box-shadow: 0 3px 18px #00000010;
     }
+
     h2 { margin: 0 0 5px; color: #176b50; }
     .sub { color: #777; font-size: 13px; margin-bottom: 24px; }
-    label { display: block; font-weight: 600; margin: 15px 0 6px; }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin: 15px 0 6px;
+    }
+
     input, textarea {
       width: 100%;
       padding: 12px;
@@ -35,7 +45,9 @@
       font: inherit;
       font-size: 15px;
     }
+
     textarea { min-height: 105px; resize: vertical; }
+
     button {
       width: 100%;
       padding: 14px;
@@ -48,53 +60,79 @@
       font-weight: bold;
       cursor: pointer;
     }
-    button.secondary { background: #e9efeb; color: #176b50; }
+
+    button.secondary {
+      background: #e9efeb;
+      color: #176b50;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
     .hidden { display: none; }
     .note { color: #777; font-size: 12px; margin-top: 8px; }
-    #message { margin-top: 15px; font-size: 14px; }
+    #message { margin-top: 15px; font-size: 14px; line-height: 1.5; }
   </style>
 </head>
+
 <body>
 <main>
   <h2>Simply Gujarati</h2>
   <div class="sub">Advance Order Collector</div>
 
-  <label>WhatsApp order message</label>
-  <textarea id="raw" placeholder="Share or paste the complete order message here..."></textarea>
-  <div class="note">Expected order: Date, Name, Number, comma-separated items, Dispatch time.</div>
+  <label for="raw">WhatsApp order message</label>
+  <textarea id="raw"
+    placeholder="Share or paste the complete order message here..."></textarea>
 
-  <button onclick="parseOrder()">Preview Order</button>
+  <div class="note">
+    Expected order: Date, Name, Number, comma-separated items, Dispatch time.
+  </div>
+
+  <button type="button" onclick="parseOrder()">Preview Order</button>
 
   <section id="preview" class="hidden">
     <h3>Confirm order details</h3>
 
-    <label>Date</label>
+    <label for="date">Date</label>
     <input id="date">
 
-    <label>Name</label>
+    <label for="name">Name</label>
     <input id="name">
 
-    <label>Number</label>
-    <input id="number" inputmode="numeric">
+    <label for="number">Number</label>
+    <input id="number" inputmode="numeric" maxlength="10">
 
-    <label>Items</label>
+    <label for="items">Items</label>
     <textarea id="items"></textarea>
-    <div class="note">Each item will occupy a separate line in the same spreadsheet cell.</div>
 
-    <label>Dispatch Time</label>
+    <div class="note">
+      Each item will occupy a separate line in the same spreadsheet cell.
+    </div>
+
+    <label for="dispatch">Dispatch Time</label>
     <input id="dispatch">
 
-    <button onclick="saveOrder()" disabled>Confirm & Save</button>
-    <div class="note">Saving will be enabled after backend connection.</div>
+    <button type="button" id="saveButton" onclick="saveOrder()">
+      Confirm &amp; Continue to Save
+    </button>
   </section>
 
-  <div id="message"></div>
+  <div id="message" role="status"></div>
 </main>
 
 <script>
+const GOOGLE_APP_URL =
+  'https://script.google.com/macros/s/AKfycbwRgwxolrQ_C0RIxUzvFRvIrkxv6O2rsVpMKt3CZfuX6mfXy94R4AZrJH3Ei4ytLB-BMg/exec';
+
 function parseOrder() {
   const raw = document.getElementById('raw').value.trim();
-  const lines = raw.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+
+  const lines = raw
+    .split(/\r?\n/)
+    .map(x => x.trim())
+    .filter(Boolean);
 
   if (lines.length < 5) {
     showMessage('Please provide all five fields.');
@@ -107,6 +145,7 @@ function parseOrder() {
   const dispatch = lines[lines.length - 1];
 
   const itemText = lines.slice(3, -1).join(' ');
+
   const items = itemText
     .split(',')
     .map(item => item.trim())
@@ -130,7 +169,8 @@ function parseOrder() {
   document.getElementById('dispatch').value = dispatch;
 
   document.getElementById('preview').classList.remove('hidden');
-  showMessage('Please verify all five fields.');
+
+  showMessage('Please verify all five fields before continuing.');
 }
 
 function showMessage(text) {
@@ -138,12 +178,51 @@ function showMessage(text) {
 }
 
 function saveOrder() {
-  showMessage('Backend connection is being configured.');
+  const order = {
+    date: document.getElementById('date').value.trim(),
+    name: document.getElementById('name').value.trim(),
+    number: document.getElementById('number').value.trim(),
+    items: document.getElementById('items').value.trim(),
+    dispatchTime: document.getElementById('dispatch').value.trim()
+  };
+
+  if (
+    !order.date ||
+    !order.name ||
+    !order.number ||
+    !order.items ||
+    !order.dispatchTime
+  ) {
+    showMessage('Please complete all five fields.');
+    return;
+  }
+
+  if (!/^\d{10}$/.test(order.number)) {
+    showMessage('Please enter a valid 10-digit phone number.');
+    return;
+  }
+
+  const button = document.getElementById('saveButton');
+
+  button.disabled = true;
+  button.textContent = 'Opening secure save page...';
+
+  const params = new URLSearchParams({
+    app: '1',
+    date: order.date,
+    name: order.name,
+    number: order.number,
+    items: order.items,
+    dispatchTime: order.dispatchTime
+  });
+
+  window.location.href = GOOGLE_APP_URL + '?' + params.toString();
 }
 
 // Receive shared WhatsApp text through Android's share menu.
 const params = new URLSearchParams(location.search);
 const sharedText = params.get('text') || '';
+
 if (sharedText) {
   document.getElementById('raw').value = sharedText;
   parseOrder();
